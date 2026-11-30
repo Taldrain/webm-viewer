@@ -5,7 +5,7 @@ import type { Feed } from "./feed.ts";
 // when the session started).
 const PANEL_HEIGHT = 0.85;
 const GAP = 0.08;
-const EYE_HEIGHT = 1.5;
+export const EYE_HEIGHT = 1.5;
 // At most this many rows sit above the eye-level row: extra rows are added
 // below, even under the floor, so the top stays within easy view.
 const MAX_ROWS_ABOVE = 2;
@@ -204,7 +204,8 @@ export class Panel {
 }
 
 // Rows of panels laid out on a cylinder around the user, centered on where
-// they faced when the scene started (or last recentered).
+// they faced when the scene started (or last recentered, which can also tilt
+// the whole wall up or down).
 export class Wall {
   readonly object = new THREE.Group();
   rows: Panel[][] = [];

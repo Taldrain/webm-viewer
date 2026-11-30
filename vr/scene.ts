@@ -4,11 +4,19 @@
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { Feed } from "./feed.ts";
-import { MAX_RADIUS, MIN_RADIUS, type Panel, Wall } from "./wall.ts";
+import {
+  EYE_HEIGHT,
+  MAX_RADIUS,
+  MIN_RADIUS,
+  type Panel,
+  Wall,
+} from "./wall.ts";
 
 // Thumbstick push speed, in meters per second.
 const RADIUS_SPEED = 1.5;
 const STICK_DEADZONE = 0.2;
+// Recentering while looking within this much of level keeps the wall upright.
+const LEVEL_PITCH = THREE.MathUtils.degToRad(10);
 // xr-standard gamepad mapping.
 const AXIS_STICK_Y = 3;
 const BUTTON_A_X = 4;
@@ -85,10 +93,28 @@ export function startScene(
     }
   }
 
+  // Turn the wall to face the gaze, and tilt it when looking clearly up or
+  // down (e.g. lying back). It pivots on the head, so the wall's eye-level
+  // center lands straight ahead whatever the angle.
+  const wallEye = new THREE.Vector3(0, EYE_HEIGHT, 0);
   function recenter() {
+    const head = renderer.xr.getCamera();
     const forward = new THREE.Vector3();
-    renderer.xr.getCamera().getWorldDirection(forward);
-    wall.object.rotation.y = Math.atan2(-forward.x, -forward.z);
+    head.getWorldDirection(forward);
+    const yaw = Math.atan2(-forward.x, -forward.z);
+    let pitch = Math.asin(THREE.MathUtils.clamp(forward.y, -1, 1));
+    if (Math.abs(pitch) < LEVEL_PITCH) {
+      pitch = 0;
+    }
+    wall.object.rotation.set(pitch, yaw, 0, "YXZ");
+    const headPosition = new THREE.Vector3().setFromMatrixPosition(
+      head.matrixWorld,
+    );
+    wall.object.position
+      .copy(wallEye)
+      .applyQuaternion(wall.object.quaternion)
+      .negate()
+      .add(headPosition);
   }
 
   const raycaster = new THREE.Raycaster();
